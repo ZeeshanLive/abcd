@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My ABC Learning Page</title>
+<style>
+  :root { --ink:#24324a; --purple:#7357d8; --pink:#ff7da8; --yellow:#ffd76a; --paper:#fffdf7; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; padding:24px;
+    font-family: "Trebuchet MS", Arial, sans-serif; color:var(--ink);
+    background: radial-gradient(circle at 12% 15%, #ffe4ef 0 8%, transparent 9%),
+                radial-gradient(circle at 88% 82%, #dff5ff 0 10%, transparent 11%),
+                linear-gradient(135deg,#f8f1ff,#eaf8ff);
+    display:grid; place-items:center;
+  }
+  .app { width:min(920px,100%); background:var(--paper); border:5px solid white;
+    border-radius:32px; box-shadow:0 18px 55px #4a3b7920; padding:clamp(20px,4vw,38px); }
+  header { text-align:center; }
+  h1 { margin:0; font-size:clamp(2rem,5vw,3.2rem); color:var(--purple); }
+  .subtitle { margin:8px 0 24px; color:#66728a; font-size:1.08rem; }
+  .stage { display:grid; grid-template-columns:1fr 1.2fr; gap:22px; align-items:stretch; }
+  .letter-card, .word-card { border-radius:26px; min-height:300px; display:grid; place-items:center; text-align:center; padding:22px; }
+  .letter-card { background:linear-gradient(145deg,#e9e2ff,#f4edff); }
+  #bigLetter { font-size:clamp(8rem,22vw,13rem); line-height:1; font-weight:900; color:var(--purple); text-shadow:5px 6px 0 #c9baff; }
+  .word-card { background:linear-gradient(145deg,#fff0d4,#fff8e9); }
+  #picture { font-size:clamp(6rem,15vw,9rem); line-height:1.15; }
+  #word { margin:8px 0 0; font-size:clamp(2rem,5vw,3rem); color:#e36a82; }
+  #hint { margin:6px 0 0; color:#69758a; font-size:1rem; }
+  .controls { display:flex; justify-content:center; gap:12px; margin:22px 0; flex-wrap:wrap; }
+  button { border:0; border-radius:16px; padding:13px 21px; font-size:1rem; font-weight:800; cursor:pointer;
+    background:var(--purple); color:white; box-shadow:0 4px 0 #5940b6; transition:transform .12s; }
+  button:hover { transform:translateY(-2px); }
+  button:active { transform:translateY(2px); box-shadow:0 2px 0 #5940b6; }
+  button.secondary { background:#ff9a76; box-shadow:0 4px 0 #dc7657; }
+  .keyboard-help { text-align:center; color:#778197; font-size:.92rem; margin:0 0 15px; }
+  .alphabet { display:grid; grid-template-columns:repeat(13,1fr); gap:7px; }
+  .alphabet button { padding:9px 0; border-radius:11px; font-size:1rem; background:#edf0fa; color:#59627b; box-shadow:none; }
+  .alphabet button.active { background:var(--yellow); color:#5b4814; outline:3px solid #f3bd3d; }
+  .progress { height:9px; background:#eceaf5; border-radius:20px; overflow:hidden; margin-top:20px; }
+  #progressBar { height:100%; width:3.846%; background:linear-gradient(90deg,var(--pink),var(--purple)); transition:width .2s; }
+  @media(max-width:600px) {
+    body { padding:12px; }
+    .stage { grid-template-columns:1fr; gap:12px; }
+    .letter-card,.word-card { min-height:190px; }
+    #bigLetter { font-size:8rem; }
+    #picture { font-size:5rem; }
+    .alphabet { grid-template-columns:repeat(7,1fr); }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>🌈 Let's Learn the ABCs! 🌈</h1>
+    <p class="subtitle">Choose a letter or press a key on your keyboard.</p>
+  </header>
+
+  <section class="stage" aria-live="polite">
+    <div class="letter-card">
+      <div id="bigLetter">A</div>
+    </div>
+    <div class="word-card">
+      <div>
+        <div id="picture" role="img" aria-label="Apple">🍎</div>
+        <h2 id="word">Apple</h2>
+        <p id="hint">A is for Apple</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="secondary" id="previous" type="button">← Previous</button>
+    <button id="speak" type="button">🔊 Say it!</button>
+    <button id="next" type="button">Next →</button>
+  </div>
+  <p class="keyboard-help">Tip: Press any letter from <strong>A</strong> to <strong>Z</strong> to see its word!</p>
+  <nav class="alphabet" id="alphabet" aria-label="Choose a letter"></nav>
+  <div class="progress" aria-label="Alphabet progress"><div id="progressBar"></div></div>
+</main>
+
+<script>
+const items = [
+  ["A","Apple","🍎"], ["B","Ball","⚽"], ["C","Cat","🐱"], ["D","Dog","🐶"],
+  ["E","Elephant","🐘"], ["F","Fish","🐟"], ["G","Giraffe","🦒"], ["H","House","🏠"],
+  ["I","Ice cream","🍦"], ["J","Juice","🧃"], ["K","Kite","🪁"], ["L","Lion","🦁"],
+  ["M","Monkey","🐵"], ["N","Nest","🪺"], ["O","Orange","🍊"], ["P","Penguin","🐧"],
+  ["Q","Queen","👑"], ["R","Rabbit","🐰"], ["S","Sun","☀️"], ["T","Tiger","🐯"],
+  ["U","Umbrella","☂️"], ["V","Van","🚐"], ["W","Whale","🐳"], ["X","Xylophone","🎵"],
+  ["Y","Yo-yo","🪀"], ["Z","Zebra","🦓"]
+];
+let current = 0;
+const bigLetter = document.getElementById("bigLetter");
+const picture = document.getElementById("picture");
+const word = document.getElementById("word");
+const hint = document.getElementById("hint");
+const alphabet = document.getElementById("alphabet");
+const progressBar = document.getElementById("progressBar");
+
+items.forEach((item, index) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = item[0];
+  button.setAttribute("aria-label", `Letter ${item[0]} for ${item[1]}`);
+  button.addEventListener("click", () => showLetter(index));
+  alphabet.appendChild(button);
+});
+
+function showLetter(index) {
+  current = (index + items.length) % items.length;
+  const [letter, name, emoji] = items[current];
+  bigLetter.textContent = letter;
+  picture.textContent = emoji;
+  picture.setAttribute("aria-label", name);
+  word.textContent = name;
+  hint.textContent = `${letter} is for ${name}`;
+  [...alphabet.children].forEach((button, i) => {
+    button.classList.toggle("active", i === current);
+    if (i === current) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  });
+  progressBar.style.width = `${((current + 1) / items.length) * 100}%`;
+}
+
+function speak() {
+  if (!("speechSynthesis" in window)) {
+    alert("Speech is not supported in this browser. You can still explore the letters!");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const [letter, name] = items[current];
+  const message = new SpeechSynthesisUtterance(`${letter}. ${letter} is for ${name}. ${name}.`);
+  message.rate = 0.85;
+  message.pitch = 1.1;
+  window.speechSynthesis.speak(message);
+}
+
+document.getElementById("previous").addEventListener("click", () => showLetter(current - 1));
+document.getElementById("next").addEventListener("click", () => showLetter(current + 1));
+document.getElementById("speak").addEventListener("click", speak);
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  const key = event.key.toUpperCase();
+  if (/^[A-Z]$/.test(key)) showLetter(key.charCodeAt(0) - 65);
+});
+showLetter(0);
+</script>
+</body>
+</html>
